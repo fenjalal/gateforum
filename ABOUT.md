@@ -84,7 +84,7 @@ Verified badges are granted via a one-time Firo (FIRO) cryptocurrency payment pr
 ## Verified Badge & FiroGate
 
 GateForum uses **FiroGate** as a privacy-preserving Firo (FIRO) payment gateway.
-FiroGate developed by fenjalal the code will release soon as open-source 
+FiroGate developed by unibalu the code will release soon as open-source 
 Flow:
 1. User clicks "Pay to Verify"
 2. Backend creates a payment via FiroGate API

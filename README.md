@@ -11,7 +11,7 @@ No tracking, no ads, no email. Payments in [Firo](https://firo.org) through Firo
 ## Install
 
 ```bash
-git clone https://github.com/fenjalal/gateforum.git
+git clone https://github.com/unibalu/gateforum.git
 cd gateforum
 pip install -r requirements.txt
 ```
