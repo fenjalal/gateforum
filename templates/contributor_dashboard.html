@@ -14,7 +14,7 @@
     <div class="btn-row">
       {% if tok_row.verified %}<a href="{{ url_for('new_post') }}" class="btn btn-primary btn-sm">{{ i.pen() }}Write</a>{% endif %}
       <a href="{{ url_for('contributor_profile') }}" class="btn btn-ghost btn-sm">Profile</a>
-      <a href="{{ url_for('token_logout') }}" class="btn btn-quiet btn-sm">Log out</a>
+      <a href="{{ url_for('token_logout') }}" class="btn btn-ghost btn-sm">Log out</a>
     </div>
   </div>
 

@@ -27,7 +27,7 @@
     <a href="{{ url_for('contributor_dashboard') }}" class="btn btn-primary btn-sm">Get verified to post</a>
     {% endif %}
     <a href="{{ url_for('contributor_dashboard') }}" class="btn btn-ghost btn-sm">My posts</a>
-    <a href="{{ url_for('token_logout') }}" class="btn btn-quiet btn-sm">Log out</a>
+    <a href="{{ url_for('token_logout') }}" class="btn btn-ghost btn-sm">Log out</a>
   </section>
   {% else %}
   <section class="rail-cta">
@@ -35,16 +35,6 @@
     <p class="rail-about">No email, no phone. You get a private key to sign in.</p>
     <a href="{{ url_for('self_register') }}" class="btn btn-primary btn-sm">Create account</a>
     <a href="{{ url_for('token_login') }}" class="btn btn-ghost btn-sm">Log in with key</a>
-  </section>
-  {% endif %}
-
-  {% if sidebar is defined and sidebar %}
-  <section>
-    <h3>Site</h3>
-    <div class="rail-rows">
-      <div><span>Posts</span><span>{{ sidebar.total_posts }}</span></div>
-      <div><span>Views</span><span>{{ sidebar.total_views }}</span></div>
-    </div>
   </section>
   {% endif %}
 </aside>

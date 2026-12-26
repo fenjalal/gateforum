@@ -14,6 +14,7 @@ instance/
 static/favicon11.ico
 static/uploads/
 static/avatars/
+static/logos/logo_*.webp
 testtoken.txt
 # Python cache
 __pycache__/

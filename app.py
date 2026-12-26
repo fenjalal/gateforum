@@ -167,7 +167,7 @@ def _read_version() -> str:
 APP_VERSION = _read_version()
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
-for d in ("instance", "static/uploads", "static/avatars"):
+for d in ("instance", "static/uploads", "static/avatars", "static/logos"):
     os.makedirs(os.path.join(BASE_DIR, d), exist_ok=True)
 
 def _admin_path() -> tuple[str, str]:
@@ -251,6 +251,7 @@ app.config.update(
     DATABASE                = os.path.join(BASE_DIR, "instance", "gateforum.db"),
     UPLOAD_FOLDER           = os.path.join(BASE_DIR, "static", "uploads"),
     AVATAR_FOLDER           = os.path.join(BASE_DIR, "static", "avatars"),
+    LOGO_FOLDER             = os.path.join(BASE_DIR, "static", "logos"),
     MAX_CONTENT_LENGTH      = 20 * 1024 * 1024,
     ALLOWED_EXTENSIONS      = {"png","jpg","jpeg","gif","webp"},
     MAX_IMAGES_PER_POST     = 6,
@@ -763,6 +764,7 @@ def init_db():
         )
     # Default settings
     for k, v in [("site_title","GateForum"),("site_tagline","Independent · Anonymous · Uncensored"),
+                 ("site_logo","default.webp"),
                  ("posts_per_page","10"),("maintenance","0"),
                  ("shop_enabled","1"),("shop_visibility","everyone")]:
         db.execute("INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)", (k, v))
@@ -977,6 +979,32 @@ def save_avatar(f) -> str:
         return ""
     open(dest, "wb").write(clean)
     return name
+
+def save_site_logo(f) -> str:
+    """Web-optimize an uploaded logo, keeping transparency and adding no background."""
+    if not f or not f.filename: return ""
+    ext = f.filename.rsplit(".",1)[-1].lower() if "." in f.filename else ""
+    if ext not in app.config["ALLOWED_EXTENSIONS"]: return ""
+    data = f.read(app.config["AVATAR_MAX"]+1)
+    if len(data) > app.config["AVATAR_MAX"]: return ""
+    try:
+        Image.MAX_IMAGE_PIXELS = 20_000_000
+        img = Image.open(io.BytesIO(data))
+        img.load()
+        if img.mode in ("RGBA", "LA", "P"):
+            img = img.convert("RGBA")
+            # Trim empty transparent margins so the artwork fills the header box
+            box = img.getchannel("A").point(lambda v: 255 if v > 5 else 0).getbbox()
+            if box: img = img.crop(box)
+        elif img.mode != "RGB":
+            img = img.convert("RGB")
+        img.thumbnail((520, 160), Image.LANCZOS)
+        out = io.BytesIO()
+        img.save(out, format="WEBP", quality=82, method=6)
+        clean = out.getvalue()
+    except Exception:
+        return ""
+    return _save_file(clean, "webp", app.config["LOGO_FOLDER"], prefix="logo_")
 
 def _del_images(post):
     try:
@@ -3072,6 +3100,7 @@ def admin_dashboard():
     bulk_batch   = session.pop("bulk_batch", None)
     site_title   = get_setting("site_title","GateForum")
     site_tagline = get_setting("site_tagline","")
+    site_logo    = get_setting("site_logo","default.webp")
     maintenance  = get_setting("maintenance","0")
     ppp          = get_setting("posts_per_page","10")
     tab = request.args.get("tab", "posts")
@@ -3109,7 +3138,7 @@ def admin_dashboard():
                "contrib":total_contrib,"active_toks":active_toks},
         activity=activity,
         q=q, filt=filt,
-        site_title=site_title, site_tagline=site_tagline,
+        site_title=site_title, site_tagline=site_tagline, site_logo=site_logo,
         maintenance=maintenance, ppp=ppp,
         all_roles=ALL_ROLES)
 
@@ -3238,6 +3267,12 @@ def admin_settings():
     if not _csrf_ok(): abort(403)
     set_setting("site_title",    request.form.get("site_title","GateForum").strip()[:60] or "GateForum")
     set_setting("site_tagline",  request.form.get("site_tagline","").strip()[:120])
+    if request.form.get("remove_logo"):
+        set_setting("site_logo", "")
+    else:
+        new_logo = save_site_logo(request.files.get("site_logo"))
+        if new_logo:
+            set_setting("site_logo", new_logo)
     set_setting("posts_per_page",request.form.get("posts_per_page","10").strip())
     set_setting("maintenance",   "1" if request.form.get("maintenance") else "0")
     set_setting("shop_enabled",  "1" if request.form.get("shop_enabled") else "0")
@@ -3511,6 +3546,11 @@ def e500(e): return render_template("error.html", code=500, msg="Server Error"),
 @app.errorhandler(503)
 def e503(e): return render_template("error.html", code=503, msg=str(e.description)), 503
 
+def _static_ver(rel: str) -> int:
+    """Cache-bust static assets on file change so CSS edits show without a hard refresh."""
+    try: return int(os.path.getmtime(os.path.join(app.static_folder, rel)))
+    except OSError: return 0
+
 @app.context_processor
 def _ctx():
     s = get_setting("site_title","GateForum")
@@ -3520,6 +3560,9 @@ def _ctx():
         "shop_link":        _shop_visible(),
         "site_title":       s,
         "site_tagline":     get_setting("site_tagline",""),
+        "site_logo":        get_setting("site_logo","default.webp"),
+        "css_v":            _static_ver("css/style.css"),
+        "logo_v":           _static_ver("logos/default.webp"),
         "app_version":      APP_VERSION,
     }
 

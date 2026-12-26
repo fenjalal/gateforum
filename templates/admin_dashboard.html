@@ -239,10 +239,15 @@
 
   {% elif tab == 'settings' %}
   <h1 class="page-title" style="margin-bottom:16px">Settings</h1>
-  <form method="POST" action="{{ url_for('admin_settings') }}" autocomplete="off">
+  <form method="POST" action="{{ url_for('admin_settings') }}" enctype="multipart/form-data" autocomplete="off">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <div class="grid-2">
       <div class="field"><label for="st">Site name</label><input id="st" type="text" name="site_title" value="{{ site_title }}" maxlength="60"></div>
+      <div class="field"><label for="sl">Site logo</label>
+        {% if site_logo %}<img src="{{ url_for('static', filename='logos/' ~ site_logo) }}?v={{ logo_v }}" alt="" style="display:block;width:auto;height:auto;max-height:34px;max-width:220px;object-fit:contain;margin-bottom:4px">{% endif %}
+        <input id="sl" type="file" name="site_logo" accept="image/png,image/jpeg,image/gif,image/webp">
+        <label class="check"><input type="checkbox" name="remove_logo"> Use site name text instead of logo</label>
+      </div>
       <div class="field"><label for="sg">Tagline</label><input id="sg" type="text" name="site_tagline" value="{{ site_tagline }}" maxlength="120"></div>
       <div class="field"><label for="pp">Posts per page</label>
         <select id="pp" name="posts_per_page">{% for n in [5,10,15,20,25] %}<option value="{{ n }}" {% if ppp|int == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>

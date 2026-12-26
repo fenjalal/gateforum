@@ -5,12 +5,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-  <meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#030303">
   <title>{% block title %}{{ site_title }}{% endblock %}</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=6">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ css_v }}">
   <link rel="alternate" type="application/rss+xml" title="{{ site_title }}" href="/feed.xml">
 </head>
 <body>
@@ -18,7 +17,7 @@
   {% set ep = request.endpoint or '' %}
   <header class="topbar">
     <div class="wrap topbar-in">
-      <a href="{{ url_for('index') }}" class="brand">{{ i.logo() }}{{ site_title or 'GateForum' }}</a>
+      <a href="{{ url_for('index') }}" class="brand" aria-label="{{ site_title or 'GateForum' }}">{% if site_logo %}<img src="{{ url_for('static', filename='logos/' ~ site_logo) }}?v={{ logo_v }}" alt="{{ site_title or 'GateForum' }}" class="brand-logo">{% else %}{{ site_title or 'GateForum' }}{% endif %}</a>
       <nav class="nav" aria-label="Main">
         <a href="{{ url_for('index') }}" {% if ep == 'index' %}aria-current="page"{% endif %}>Latest</a>
         <a href="{{ url_for('chat_page') }}" {% if ep == 'chat_page' %}aria-current="page"{% endif %}>Chat</a>
