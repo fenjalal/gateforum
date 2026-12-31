@@ -13,7 +13,7 @@ No tracking, no ads, no email. Payments in Firo through FiroGate.
 **1. Install**
 
 ```bash
-git clone https://github.com/unibalu/gateforum.git
+git clone https://github.com/fenjalal/gateforum.git
 cd gateforum
 pip install -r requirements.txt
 ```

@@ -4,12 +4,10 @@
 <div class="auth">
   <div class="panel">
     <h1>Log in</h1>
-    <p class="lead">Paste the key you saved when you joined.</p>
     {% if error %}<div class="notice notice-err" role="alert">{{ error }}</div>{% endif %}
     <form method="POST" autocomplete="off">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <div class="field">
-        <label for="key-input">Your key</label>
         <input type="password" name="token" required autofocus autocomplete="off" class="mono"
                placeholder="ABCD-EFGH-IJKL-MNOP-1234" id="key-input">
       </div>

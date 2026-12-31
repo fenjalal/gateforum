@@ -52,7 +52,10 @@
 
   <footer class="footer">
     <div class="wrap footer-in">
-      <span>{{ site_title or 'GateForum' }}{% if site_tagline %} · {{ site_tagline }}{% endif %}</span>
+      <div class="footer-brand">
+        <span>{{ site_title or 'GateForum' }}{% if site_tagline %} · {{ site_tagline }}{% endif %}</span>
+        <a href="https://github.com/fenjalal/gateforum" class="btn btn-quiet btn-xs footer-source" target="_blank" rel="noopener noreferrer">{{ i.github() }}Source code</a>
+      </div>
       <nav class="footer-links" aria-label="Footer">
         <a href="{{ url_for('index') }}">Latest</a>
         <a href="{{ url_for('chat_page') }}">Chat</a>

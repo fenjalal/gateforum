@@ -5,7 +5,6 @@
 <div class="auth">
   <div class="panel">
     <h1>Create account</h1>
-    <p class="lead">No email, no phone. You get a private key to sign in.</p>
     {% if error %}<div class="notice notice-err" role="alert">{{ error }}</div>{% endif %}
     <form method="POST" autocomplete="off">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

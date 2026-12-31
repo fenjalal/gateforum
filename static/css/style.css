@@ -68,9 +68,11 @@ main{flex:1;padding:28px 0 64px}
 
 .footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);font-size:.85rem}
 .footer-in{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.footer-brand{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .footer-links{display:flex;flex-wrap:wrap;gap:4px 18px}
 .footer a{color:var(--text-2)}
 .footer a:hover{color:var(--text)}
+.footer .footer-source svg{width:15px;height:15px}
 
 /* ── Buttons ───────────────────────────────────────── */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;
@@ -251,7 +253,7 @@ main{flex:1;padding:28px 0 64px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px}
 @media (max-width:520px){.panel{padding:20px 16px}}
 .auth{max-width:420px;margin:24px auto 0}
-.auth h1{font-family:var(--display);font-size:1.5rem;font-weight:700;letter-spacing:-.01em}
+.auth h1{font-family:var(--display);font-size:1.5rem;font-weight:700;letter-spacing:-.01em;margin-bottom:16px}
 .auth .lead{color:var(--muted);font-size:.93rem;margin:4px 0 22px}
 .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.82rem;margin:20px 0}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
