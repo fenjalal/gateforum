@@ -2311,7 +2311,7 @@ def firo_success():
     payment = None
     if tok["verified"]:
         payment = get_db().execute(
-            "SELECT amount_firo, amount_received, txid, confirmed_at FROM firo_payments "
+            "SELECT id, fg_payment_id, amount_firo, amount_received, txid, confirmed_at FROM firo_payments "
             "WHERE token_id=? AND status='confirmed' AND kind='verify' ORDER BY confirmed_at DESC LIMIT 1",
             (tok["id"],)
         ).fetchone()
@@ -2324,6 +2324,91 @@ def firo_success():
     return render_template("verify_success.html", tok_row=tok, payment=payment,
                            open_payment=open_payment, verify_amount=FIROGATE_VERIFY_AMOUNT)
 
+
+def _firogate_get_pdf(endpoint: str) -> tuple[bytes, str]:
+    """Fetch a PDF from the FiroGate merchant API (X-API-Key auth)."""
+    if not FIROGATE_API_KEY:
+        raise GatewayError("FIROGATE_API_KEY is not set")
+    try:
+        import requests as _req
+    except ImportError:
+        raise GatewayError("the requests library is missing")
+
+    base, use_tor = _firogate_base()
+    url = f"{base}{endpoint}"
+    headers = {"Accept": "application/pdf", "X-API-Key": FIROGATE_API_KEY}
+    proxies = {"http": FIROGATE_TOR_PROXY, "https": FIROGATE_TOR_PROXY} if use_tor else None
+    timeout = 45 if use_tor else 20
+    last_exc = None
+    for attempt in range(2):
+        try:
+            r = _req.get(url, headers=headers, proxies=proxies, timeout=timeout, verify=True)
+            if r.status_code >= 400:
+                app.logger.warning("FiroGate PDF %s -> HTTP %s", endpoint.split("?")[0], r.status_code)
+                raise GatewayError(f"FiroGate returned {r.status_code}")
+            ctype = (r.headers.get("Content-Type") or "application/pdf").split(";")[0].strip()
+            return r.content, ctype
+        except (_req.exceptions.Timeout, _req.exceptions.ConnectionError) as exc:
+            last_exc = exc
+            if attempt == 0:
+                time.sleep(1)
+        except _req.exceptions.RequestException as exc:
+            raise GatewayError(f"{type(exc).__name__}") from exc
+    raise GatewayError("Could not reach the payment gateway. Please try again.") from last_exc
+
+
+@app.route("/verify/receipt/<payment_id>.pdf")
+@require_poster
+def verify_receipt_pdf(payment_id):
+    """Proxy the FiroGate receipt PDF for a confirmed verify payment owned by this token."""
+    tok = _current_tok()
+    if not tok or _is_admin():
+        abort(404)
+    if not re.fullmatch(r"[0-9a-f]{32}", payment_id or ""):
+        abort(404)
+    db = get_db()
+    pmt = db.execute(
+        "SELECT id, fg_payment_id, status, kind FROM firo_payments WHERE id=? AND token_id=? AND kind='verify'",
+        (payment_id, tok["id"])
+    ).fetchone()
+    if not pmt or not pmt["fg_payment_id"] or pmt["status"] != "confirmed":
+        abort(404)
+    try:
+        pdf_bytes, ctype = _firogate_get_pdf(f"/api/payments/{pmt['fg_payment_id']}/receipt.pdf")
+    except GatewayError as exc:
+        app.logger.error("verify_receipt_pdf: %s", exc)
+        return render_template("error.html", code=503, msg="Receipt is not available right now. Please try again."), 503
+    resp = app.response_class(pdf_bytes, mimetype=ctype or "application/pdf")
+    resp.headers["Content-Disposition"] = f"inline; filename=\"receipt-{payment_id[:12]}.pdf\""
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
+
+
+@app.route("/payment/receipt/<payment_id>.pdf")
+@require_poster
+def payment_receipt_pdf(payment_id):
+    """Proxy the FiroGate receipt PDF for any confirmed payment owned by this token."""
+    tok = _current_tok()
+    if not tok or _is_admin():
+        abort(404)
+    if not re.fullmatch(r"[0-9a-f]{32}", payment_id or ""):
+        abort(404)
+    db = get_db()
+    pmt = db.execute(
+        "SELECT id, fg_payment_id, status FROM firo_payments WHERE id=? AND token_id=?",
+        (payment_id, tok["id"])
+    ).fetchone()
+    if not pmt or not pmt["fg_payment_id"] or pmt["status"] != "confirmed":
+        abort(404)
+    try:
+        pdf_bytes, ctype = _firogate_get_pdf(f"/api/payments/{pmt['fg_payment_id']}/receipt.pdf")
+    except GatewayError as exc:
+        app.logger.error("payment_receipt_pdf: %s", exc)
+        return render_template("error.html", code=503, msg="Receipt is not available right now. Please try again."), 503
+    resp = app.response_class(pdf_bytes, mimetype=ctype or "application/pdf")
+    resp.headers["Content-Disposition"] = f"inline; filename=\"receipt-{payment_id[:12]}.pdf\""
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
 
 @app.route("/verify/status")
 @require_poster
@@ -2851,7 +2936,7 @@ def contributor_dashboard():
     db    = get_db()
     posts = db.execute("SELECT * FROM posts WHERE token_id=? ORDER BY created DESC",(tok["id"],)).fetchall()
     payments = db.execute(
-        "SELECT f.order_id, f.amount_firo, f.amount_received, f.status, f.txid, f.created, f.confirmed_at, "
+        "SELECT f.id, f.order_id, f.amount_firo, f.amount_received, f.status, f.txid, f.created, f.confirmed_at, "
         "f.kind, f.product_id, COALESCE(p.title, '') AS product_title "
         "FROM firo_payments f LEFT JOIN products p ON p.id = f.product_id "
         "WHERE f.token_id=? ORDER BY f.created DESC LIMIT 10", (tok["id"],)

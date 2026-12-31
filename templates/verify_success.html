@@ -16,6 +16,7 @@
     </div>
     {% endif %}
     <div class="btn-row" style="flex-direction:column;margin-top:18px">
+      {% if payment and payment.id %}<a href="{{ url_for('verify_receipt_pdf', payment_id=payment.id) }}" class="btn btn-ghost btn-block" target="_blank" rel="noopener">Download receipt (PDF)</a>{% endif %}
       <a href="{{ url_for('new_post') }}" class="btn btn-primary btn-block">Write your first post</a>
       <a href="{{ url_for('contributor_dashboard') }}" class="btn btn-ghost btn-block">My posts</a>
     </div>

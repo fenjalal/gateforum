@@ -81,9 +81,13 @@
           {% if pm.txid %}<span class="mono" title="{{ pm.txid }}">{{ pm.txid[:10] }}…{{ pm.txid[-6:] }}</span>{% endif %}
         </div>
       </div>
-      {% if pm.status == 'pending' %}
-      <div class="row-acts"><a href="{{ url_for('product_page', pid=pm.product_id, check=1) if pm.kind == 'product' else url_for('firo_success') }}" class="btn btn-ghost btn-xs">Check</a></div>
-      {% endif %}
+      <div class="row-acts">
+        {% if pm.status == 'pending' %}
+        <a href="{{ url_for('product_page', pid=pm.product_id, check=1) if pm.kind == 'product' else url_for('firo_success') }}" class="btn btn-ghost btn-xs">Check</a>
+        {% elif pm.status == 'confirmed' and pm.id %}
+        <a href="{{ url_for('payment_receipt_pdf', payment_id=pm.id) }}" class="btn btn-ghost btn-xs" target="_blank" rel="noopener">Receipt</a>
+        {% endif %}
+      </div>
     </div>
     {% endfor %}
   </div>
